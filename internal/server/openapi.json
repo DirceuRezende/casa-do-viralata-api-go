@@ -1,0 +1,205 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Casa do Vira-Lata API",
+    "version": "v1",
+    "description": "Usuários, autenticação JWT e catálogo de animais. Em Authorize, cole o accessToken do /api/auth/login (sem \"Bearer\")."
+  },
+  "security": [{ "bearer": [] }],
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "tags": ["auth"], "summary": "Login", "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Tokens" }, "400": { "$ref": "#/components/responses/Problem" }, "401": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "tags": ["auth"], "summary": "Rotaciona o refresh token", "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Tokens" }, "400": { "$ref": "#/components/responses/Problem" }, "401": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": ["auth"], "summary": "Revoga o refresh token", "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } } },
+        "responses": { "204": { "description": "Revogado" }, "400": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "tags": ["users"], "summary": "Lista usuários (ADMIN)",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+        ],
+        "responses": { "200": { "description": "Página", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPage" } } } }, "400": { "$ref": "#/components/responses/Problem" }, "401": { "description": "Sem token" }, "403": { "description": "Sem permissão" } }
+      }
+    },
+    "/api/users/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+      "get": {
+        "tags": ["users"], "summary": "Busca usuário (ADMIN ou o próprio)",
+        "responses": { "200": { "$ref": "#/components/responses/User" }, "400": { "$ref": "#/components/responses/Problem" }, "403": { "description": "Sem permissão" }, "404": { "description": "Não encontrado" } }
+      },
+      "put": {
+        "tags": ["users"], "summary": "Altera o nome (ADMIN ou o próprio)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "maxLength": 120 } } } } } },
+        "responses": { "200": { "$ref": "#/components/responses/User" }, "400": { "$ref": "#/components/responses/Problem" }, "403": { "description": "Sem permissão" }, "404": { "description": "Não encontrado" } }
+      }
+    },
+    "/api/animals": {
+      "get": {
+        "tags": ["animals"], "summary": "Lista animais disponíveis", "security": [],
+        "parameters": [
+          { "$ref": "#/components/parameters/species" }, { "$ref": "#/components/parameters/size" },
+          { "$ref": "#/components/parameters/ageGroup" }, { "$ref": "#/components/parameters/sex" },
+          { "name": "neutered", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "vaccinated", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "dewormed", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "goodWithKids", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "goodWithPets", "in": "query", "schema": { "type": "boolean" } },
+          { "$ref": "#/components/parameters/q" }, { "$ref": "#/components/parameters/page" },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 12 } }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/AnimalPage" }, "400": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/api/animals/featured": {
+      "get": {
+        "tags": ["animals"], "summary": "Animais em destaque", "security": [],
+        "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 12, "default": 4 } }],
+        "responses": { "200": { "description": "Lista", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Animal" } } } } }, "400": { "$ref": "#/components/responses/Problem" } }
+      }
+    },
+    "/api/animals/{idOrSlug}": {
+      "get": {
+        "tags": ["animals"], "summary": "Busca por id ou slug", "security": [],
+        "parameters": [{ "name": "idOrSlug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "$ref": "#/components/responses/Animal" }, "404": { "description": "Não encontrado" } }
+      }
+    },
+    "/api/admin/animals": {
+      "get": {
+        "tags": ["admin-animals"], "summary": "Lista todos (ADMIN)",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["available", "reserved", "adopted", "all"] } },
+          { "$ref": "#/components/parameters/species" }, { "$ref": "#/components/parameters/size" },
+          { "$ref": "#/components/parameters/ageGroup" }, { "$ref": "#/components/parameters/sex" },
+          { "name": "featured", "in": "query", "schema": { "type": "boolean" } },
+          { "$ref": "#/components/parameters/q" }, { "$ref": "#/components/parameters/page" },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/AnimalPage" }, "400": { "$ref": "#/components/responses/Problem" }, "403": { "description": "Sem permissão" } }
+      },
+      "post": {
+        "tags": ["admin-animals"], "summary": "Cadastra animal (ADMIN)",
+        "requestBody": { "$ref": "#/components/requestBodies/AnimalInput" },
+        "responses": { "201": { "$ref": "#/components/responses/Animal" }, "400": { "$ref": "#/components/responses/Problem" }, "403": { "description": "Sem permissão" } }
+      }
+    },
+    "/api/admin/animals/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "get": { "tags": ["admin-animals"], "summary": "Busca animal (ADMIN)", "responses": { "200": { "$ref": "#/components/responses/Animal" }, "404": { "description": "Não encontrado" } } },
+      "put": {
+        "tags": ["admin-animals"], "summary": "Edita animal (ADMIN)",
+        "requestBody": { "$ref": "#/components/requestBodies/AnimalInput" },
+        "responses": { "200": { "$ref": "#/components/responses/Animal" }, "400": { "$ref": "#/components/responses/Problem" }, "404": { "description": "Não encontrado" } }
+      },
+      "delete": { "tags": ["admin-animals"], "summary": "Remove animal e fotos (ADMIN)", "responses": { "204": { "description": "Removido" }, "404": { "description": "Não encontrado" } } }
+    },
+    "/api/admin/animals/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "patch": {
+        "tags": ["admin-animals"], "summary": "Muda o status (ADMIN)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "type": "string", "enum": ["available", "reserved", "adopted"] } } } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Animal" }, "400": { "$ref": "#/components/responses/Problem" }, "404": { "description": "Não encontrado" } }
+      }
+    },
+    "/api/admin/animals/{id}/featured": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "patch": {
+        "tags": ["admin-animals"], "summary": "Liga/desliga destaque (ADMIN)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["featured"], "properties": { "featured": { "type": "boolean" } } } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Animal" }, "400": { "$ref": "#/components/responses/Problem" }, "404": { "description": "Não encontrado" } }
+      }
+    },
+    "/api/admin/animals/photos/presign": {
+      "post": {
+        "tags": ["admin-animals"], "summary": "URL assinada para upload de foto (ADMIN)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["contentType", "contentLength"], "properties": { "contentType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] }, "contentLength": { "type": "integer", "minimum": 1 } } } } } },
+        "responses": { "200": { "description": "URL de upload", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Upload" } } } }, "400": { "$ref": "#/components/responses/Problem" }, "502": { "$ref": "#/components/responses/Problem" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearer": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
+    "parameters": {
+      "id": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "species": { "name": "species", "in": "query", "schema": { "type": "string", "enum": ["dog", "cat", "all"] } },
+      "size": { "name": "size", "in": "query", "schema": { "type": "string", "enum": ["small", "medium", "large", "all"] } },
+      "ageGroup": { "name": "ageGroup", "in": "query", "schema": { "type": "string", "enum": ["puppy", "adult", "senior", "all"] } },
+      "sex": { "name": "sex", "in": "query", "schema": { "type": "string", "enum": ["male", "female", "all"] } },
+      "q": { "name": "q", "in": "query", "description": "Busca sem acento em nome, resumo, local e temperamento", "schema": { "type": "string", "maxLength": 120 } },
+      "page": { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }
+    },
+    "requestBodies": {
+      "AnimalInput": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnimalInput" } } } }
+    },
+    "responses": {
+      "Problem": { "description": "Erro (RFC 9457)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
+      "Tokens": { "description": "Tokens", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenResponse" } } } },
+      "User": { "description": "Usuário", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+      "Animal": { "description": "Animal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Animal" } } } },
+      "AnimalPage": { "description": "Página", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnimalPage" } } } }
+    },
+    "schemas": {
+      "Problem": { "type": "object", "properties": { "type": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "integer" }, "detail": { "type": "string" }, "instance": { "type": "string" } } },
+      "LoginRequest": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "maxLength": 320 }, "password": { "type": "string", "format": "password", "maxLength": 1024 } } },
+      "RefreshRequest": { "type": "object", "required": ["refreshToken"], "properties": { "refreshToken": { "type": "string", "maxLength": 1024 } } },
+      "TokenResponse": { "type": "object", "properties": { "accessToken": { "type": "string" }, "refreshToken": { "type": "string" }, "tokenType": { "type": "string", "example": "Bearer" }, "expiresIn": { "type": "integer" } } },
+      "User": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "email": { "type": "string" }, "roles": { "type": "array", "items": { "type": "string", "enum": ["USER", "ADMIN"] } }, "active": { "type": "boolean" }, "createdAt": { "type": "string", "format": "date-time" } } },
+      "UserPage": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/User" } }, "page": { "type": "integer" }, "size": { "type": "integer" }, "total": { "type": "integer" } } },
+      "Photo": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "objectKey": { "type": "string", "nullable": true }, "url": { "type": "string" }, "alt": { "type": "string" } } },
+      "PhotoInput": { "type": "object", "required": ["alt"], "description": "objectKey (do presign) ou url (/images/..., http(s)://)", "properties": { "objectKey": { "type": "string", "maxLength": 255 }, "url": { "type": "string", "maxLength": 500 }, "alt": { "type": "string", "maxLength": 300 } } },
+      "Animal": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" }, "slug": { "type": "string" }, "name": { "type": "string" },
+          "species": { "type": "string", "enum": ["dog", "cat"] }, "size": { "type": "string", "enum": ["small", "medium", "large"] },
+          "ageGroup": { "type": "string", "enum": ["puppy", "adult", "senior"] }, "ageLabel": { "type": "string" },
+          "sex": { "type": "string", "enum": ["male", "female"] }, "weightKg": { "type": "number" },
+          "neutered": { "type": "boolean" }, "vaccinated": { "type": "boolean" }, "dewormed": { "type": "boolean" },
+          "goodWithKids": { "type": "boolean" }, "goodWithPets": { "type": "boolean" },
+          "temperament": { "type": "array", "items": { "type": "string" } },
+          "shortBio": { "type": "string" }, "story": { "type": "string" }, "location": { "type": "string" },
+          "featured": { "type": "boolean" }, "status": { "type": "string", "enum": ["available", "reserved", "adopted"] },
+          "photos": { "type": "array", "items": { "$ref": "#/components/schemas/Photo" } },
+          "rescuedAt": { "type": "string", "format": "date" },
+          "createdAt": { "type": "string", "format": "date-time" }, "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AnimalInput": {
+        "type": "object",
+        "required": ["name", "species", "size", "ageGroup", "ageLabel", "sex", "weightKg", "neutered", "vaccinated", "dewormed", "goodWithKids", "goodWithPets", "temperament", "shortBio", "story", "location", "featured", "status", "photos", "rescuedAt"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 120 },
+          "species": { "type": "string", "enum": ["dog", "cat"] }, "size": { "type": "string", "enum": ["small", "medium", "large"] },
+          "ageGroup": { "type": "string", "enum": ["puppy", "adult", "senior"] }, "ageLabel": { "type": "string", "maxLength": 60 },
+          "sex": { "type": "string", "enum": ["male", "female"] }, "weightKg": { "type": "number", "exclusiveMinimum": true, "minimum": 0, "maximum": 150 },
+          "neutered": { "type": "boolean" }, "vaccinated": { "type": "boolean" }, "dewormed": { "type": "boolean" },
+          "goodWithKids": { "type": "boolean" }, "goodWithPets": { "type": "boolean" },
+          "temperament": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "type": "string", "maxLength": 80 } },
+          "shortBio": { "type": "string", "maxLength": 400 }, "story": { "type": "string", "maxLength": 5000 }, "location": { "type": "string", "maxLength": 120 },
+          "featured": { "type": "boolean" }, "status": { "type": "string", "enum": ["available", "reserved", "adopted"] },
+          "photos": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "$ref": "#/components/schemas/PhotoInput" } },
+          "rescuedAt": { "type": "string", "format": "date" }
+        }
+      },
+      "AnimalPage": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Animal" } }, "page": { "type": "integer" }, "size": { "type": "integer" }, "total": { "type": "integer" } } },
+      "Upload": { "type": "object", "properties": { "uploadUrl": { "type": "string" }, "objectKey": { "type": "string" }, "publicUrl": { "type": "string" }, "expiresInSeconds": { "type": "integer" } } }
+    }
+  }
+}
